@@ -100,11 +100,12 @@ main { max-width: 64rem; margin-inline: auto; padding: 0.75rem max(1rem, env(saf
 #next-time.words { font-size: 1.5rem; line-height: 1.6; }
 
 /* 実物の色なので、暗い配色でも白と黒のまま描く */
-#feeder { width: min(88%, 20rem); overflow: visible; stroke: var(--line); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; --turn: 0deg; --line: var(--outline); }
+#feeder { width: min(88%, 20rem); overflow: visible; stroke: var(--line); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; --turn: 0deg; --line: var(--outline); --rim: light-dark(#1c1b1d, #666d9c); }
 .shadow { fill: var(--soft); stroke: none; }
-.shell { fill: light-dark(#ffffff, #fdf6e6); }
-.foot, .boot { fill: light-dark(#4a4033, #565d8c); }
-.base { fill: none; stroke: light-dark(#4a4033, #565d8c); stroke-width: 11; }
+.shell { fill: light-dark(#ffffff, #f8f8fa); }
+.foot, .boot { fill: #1c1b1d; stroke: var(--rim); }
+.base { fill: none; stroke: #1c1b1d; stroke-width: 9; }
+.base.rim { stroke: var(--rim); stroke-width: 14; }
 .eye { fill: #4a4033; stroke: none; }
 .closed, .mouth { fill: none; stroke: #4a4033; }
 .box :is(.closed, .mouth) { stroke-width: 3; }
