@@ -398,6 +398,11 @@ function start(token: string): void {
 
 // ---- 起動 ----
 
+// Safari は、タップの後にスクリプトやダイアログがフォーカスを移しても枠を出す。直前の操作を記録し、CSS で消す
+for (const [type, input] of [["pointerdown", "pointer"], ["keydown", "keyboard"]] as const) {
+  document.addEventListener(type, () => (document.documentElement.dataset.input = input), { capture: true });
+}
+
 // 登録用リンク（#token=...）。# 以降はサーバーに送られない。履歴に残さないよう、すぐに消す
 const linked = /^#token=([\w.-]+)$/.exec(location.hash)?.[1];
 if (linked) {

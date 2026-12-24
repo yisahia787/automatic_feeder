@@ -116,7 +116,7 @@
 
     <dialog id="editor" class="sheet" aria-labelledby="editor-title">
       <form id="schedule" aria-labelledby="editor-title" novalidate>
-        <h1 id="editor-title">予定を変える</h1>
+        <h1 id="editor-title" tabindex="-1" autofocus>予定を変える</h1>
         <fieldset class="modes">
           <legend class="visually-hidden">予定の決め方</legend>
           <label><input type="radio" name="mode" value="times"><span>時刻を指定</span></label>
@@ -146,10 +146,10 @@
     </dialog>
 
     <dialog id="confirm" aria-labelledby="confirm-title">
-      <h1 id="confirm-title">もう一度あげますか？</h1>
+      <h1 id="confirm-title" tabindex="-1" autofocus>もう一度あげますか？</h1>
       <p id="confirm-text"></p>
       <form method="dialog" class="actions">
-        <button value="cancel" autofocus>やめる</button>
+        <button value="cancel">やめる</button>
         <button value="feed" class="primary">エサをあげる</button>
       </form>
     </dialog>
