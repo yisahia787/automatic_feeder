@@ -1,0 +1,96 @@
+# 設定と運用
+
+## 必要なもの
+
+- Node.js 24 以降、PlatformIO
+- デプロイ済みの device-hub（手順は device-hub の `docs/10-operations.md`）
+
+```sh
+git clone --recurse-submodules https://github.com/yisahia787/automatic_feeder
+cd automatic_feeder
+npm --prefix web ci
+```
+
+複製した後にサブモジュールだけ取り込む場合は `git submodule update --init`。
+
+## 初回の設定
+
+### 1. トークンを発行する
+
+鍵のある device-hub のディレクトリーで実行する。
+
+```sh
+node --env-file=.env.production tools/token.ts --project feeder --role device --sub feeder-1
+node --env-file=.env.production tools/token.ts --project feeder --role operator --sub my-phone
+```
+
+1 つ目は ESP32 用、2 つ目は操作する端末用。端末ごとに `--sub` を変えて発行すると、紛失時にその端末だけ失効できる。
+
+### 2. ESP32 に書き込む
+
+```sh
+cp firmware/include/secrets.example.h firmware/include/secrets.h   # 値を書く
+pio run -d firmware -e usb -t upload
+pio device monitor -d firmware
+```
+
+`HUB_HOST` には `https://` を付けない。ESP32 の Wi-Fi は 2.4 GHz だけに対応する。
+
+### 3. 操作画面をデプロイする
+
+```sh
+cd web
+cp .env.example .env.production.local   # device-hub の URL を書く
+npx wrangler login
+npm run deploy
+```
+
+表示された URL を端末で開き、操作用のトークンを登録する。iPhone でホーム画面に追加した場合、Safari とは保存場所が別なので、ホーム画面から開いてもう一度登録する。
+
+## ファームウェアの更新
+
+USB でつなぐか、同じ LAN から書き込む。LAN から書き込むには、先に `secrets.h` の `OTA_PASSWORD` を設定して USB で一度書き込んでおく。
+
+```sh
+FEEDER_OTA_PASSWORD='設定したパスワード' pio run -d firmware -e ota -t upload
+```
+
+`automatic-feeder.local` が見つからないときは `--upload-port <IPアドレス>` を付ける。インターネット経由の更新はできない。
+
+## 端末をなくしたとき
+
+device-hub の `POST /v1/revocations` で失効させる。`admin` トークンが必要。
+
+```sh
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://<device-hub>/v1/revocations \
+  -d '{"kind":"client","s":"my-phone"}'
+```
+
+## ローカルで試す
+
+device-hub を `npm run dev` で起動し（`http://localhost:8787`）、`feeder` プロジェクトのトークンを `npm run -s token --` で発行する。
+
+```sh
+cd web
+npm run simulate -- <device トークン>   # 疑似給餌器
+npm run dev                             # 別の端末で
+```
+
+別のポートを使うときは、疑似給餌器に環境変数 `HUB_URL`、画面に環境変数 `VITE_HUB_URL` を渡す。
+
+## device-hub を更新する
+
+```sh
+git -C vendor/device-hub pull origin main
+```
+
+テストとビルドを通してから、`vendor/device-hub` の変更をコミットする。
+
+## 困ったとき
+
+| 症状 | 確認すること |
+|---|---|
+| ずっとオフライン | シリアルの出力。`wifi:` が出なければ SSID とパスワード、出るなら `HUB_HOST` と `HUB_TOKEN` |
+| 「時計がまだ合っていません」 | ルーターが NTP（UDP 123）を通すか |
+| 記録に「給餌できず」がある | 停電などで予定から 30 分以上遅れた。必要なら手動で給餌する |
+| 記録はあるのにエサが出ていない | 円盤の詰まり、エサの残量、モーターの電源、円盤の位置 |

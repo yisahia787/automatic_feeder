@@ -1,0 +1,10 @@
+{
+  "name": "自動給餌器",
+  "short_name": "給餌器",
+  "lang": "ja",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eaf1f7",
+  "theme_color": "#eaf1f7",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>自動給餌器</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="/src/style.css">
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <h1>自動給餌器</h1>
+      <p id="link" role="status"></p>
+    </header>
+
+    <main id="register" hidden>
+      <form id="register-form" aria-labelledby="register-title">
+        <h2 id="register-title">この端末を登録する</h2>
+        <p id="register-help">発行した操作用トークンを貼り付けてください。この端末のブラウザーに保存され、次からは入力なしで開けます。</p>
+        <label for="token">操作用トークン</label>
+        <input id="token" name="token" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="register-help register-error">
+        <p id="register-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">登録する</button>
+      </form>
+    </main>
+
+    <main id="panel" hidden>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section class="now" aria-labelledby="next-title">
+        <div class="dial">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="track" cx="120" cy="120" r="92"/>
+            <g id="dial-hours"></g>
+            <g id="dial-marks"></g>
+            <path id="dial-now" class="hand" d="M120 12v32"/>
+          </svg>
+          <div class="dial-text">
+            <h2 id="next-title">次の給餌</h2>
+            <p id="next-time"></p>
+            <p id="next-until"></p>
+          </div>
+        </div>
+        <button id="feed" type="button" class="primary feed">エサをあげる</button>
+        <p id="last"></p>
+        <p id="feed-result" role="status"></p>
+      </section>
+
+      <div class="side">
+        <form id="schedule" aria-labelledby="schedule-title" novalidate>
+          <h2 id="schedule-title">給餌の予定</h2>
+          <fieldset class="modes">
+            <legend class="visually-hidden">予定の決め方</legend>
+            <label><input type="radio" name="mode" value="times"><span>時刻を指定</span></label>
+            <label><input type="radio" name="mode" value="interval"><span>一定の間隔</span></label>
+            <label><input type="radio" name="mode" value="off"><span>止める</span></label>
+          </fieldset>
+
+          <div id="mode-times">
+            <ul id="times"></ul>
+            <button id="add-time" type="button">時刻を追加</button>
+          </div>
+          <div id="mode-interval">
+            <div class="interval">
+              <input id="hours" type="number" inputmode="numeric" min="0" max="168" step="1"><label for="hours">時間</label>
+              <input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1"><label for="minutes">分ごと</label>
+            </div>
+            <p class="hint">最初の給餌は、保存してからこの時間がたった後です。</p>
+          </div>
+          <p id="mode-off" class="hint">自動では給餌しません。「エサをあげる」は使えます。</p>
+
+          <p id="schedule-error" class="error" role="alert"></p>
+          <div id="schedule-actions" class="actions">
+            <button type="submit" class="save">予定を保存</button>
+            <button id="revert" type="button">変更を取り消す</button>
+          </div>
+          <p id="schedule-result" role="status"></p>
+        </form>
+
+        <section aria-labelledby="history-title">
+          <h2 id="history-title">最近の記録</h2>
+          <ol id="history"></ol>
+        </section>
+
+        <details>
+          <summary>円盤の位置を調整</summary>
+          <p class="hint">区画と出口がずれたときに使います。256 で 1 区画分です。</p>
+          <div class="steps">
+            <button type="button" data-steps="-10">−10</button>
+            <button type="button" data-steps="-1">−1</button>
+            <button type="button" data-steps="1">＋1</button>
+            <button type="button" data-steps="10">＋10</button>
+          </div>
+          <p id="step-result" role="status"></p>
+        </details>
+
+        <details>
+          <summary>この端末の登録</summary>
+          <p class="hint" id="device-info"></p>
+          <button id="unregister" type="button">登録を解除</button>
+        </details>
+      </div>
+    </main>
+
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h1 id="confirm-title">もう一度あげますか？</h1>
+      <p id="confirm-text"></p>
+      <form method="dialog" class="actions">
+        <button value="cancel" autofocus>やめる</button>
+        <button value="feed" class="primary">エサをあげる</button>
+      </form>
+    </dialog>
+  </body>
+</html>

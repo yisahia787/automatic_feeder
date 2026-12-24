@@ -1,0 +1,3 @@
+[submodule "vendor/device-hub"]
+	path = vendor/device-hub
+	url = https://github.com/yisahia787/device-hub
