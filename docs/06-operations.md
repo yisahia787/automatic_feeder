@@ -47,6 +47,27 @@ npm run deploy
 
 表示された URL を端末で開き、「カメラで読み取る」で QR コードを読むか、操作用のトークンを貼り付けて登録する。iPhone でホーム画面に追加した場合、Safari とは保存場所が別なので、ホーム画面から開いてもう一度登録する。
 
+## 操作画面の自動デプロイ
+
+Cloudflare の Workers Builds を GitHub につなぎ、`main` へのプッシュで操作画面をデプロイする。ダッシュボードの Workers & Pages → `automatic-feeder` → Settings → Build で次を設定する。
+
+| 項目 | 値 |
+|---|---|
+| Git repository | `automatic_feeder` のリポジトリ |
+| Production branch | `main` |
+| Root directory | `web` |
+| Build command | `git submodule update --init && npm run typecheck && npm test && npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Preview Builds | 無効 |
+| Build watch paths（include） | `web/*`, `vendor/*`, `.gitmodules` |
+| Build variables | `VITE_HUB_URL` = device-hub の URL（`https://` から） |
+
+- 型検査、テスト、ビルドのどれかが失敗したらデプロイしない。
+- サブモジュールが自動で取得されるかは Cloudflare の資料に書かれていないため、ビルドコマンドで取得する。device-hub が非公開になると取得に失敗する。
+- `VITE_HUB_URL` はビルド時に埋め込まれる。値を変えたら、もう一度デプロイする。手元の `web/.env.production.local` は使われない。
+- トークンと鍵は登録しない。画面のビルドには不要。
+- ESP32 のファームウェアは更新されない。
+
 ## ファームウェアの更新
 
 USB でつなぐか、同じ LAN から書き込む。LAN から書き込むには、先に `secrets.h` の `OTA_PASSWORD` を設定して USB で一度書き込んでおく。
