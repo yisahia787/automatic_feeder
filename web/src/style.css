@@ -168,6 +168,12 @@ details > * + * { margin-block-start: 0.5rem; }
 .interval input { width: 5rem; font-size: 1.25rem; text-align: end; }
 .interval label { margin-inline-end: 0.5rem; }
 
+/* ---- QR コードの読み取り ---- */
+.finder { position: relative; overflow: hidden; width: min(100%, 45dvh); aspect-ratio: 1; margin: 1rem auto; border: 2.5px solid var(--outline); border-radius: 1.5rem; background: #1c1b1d; }
+.finder video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.finder::after { content: ""; position: absolute; inset: 12%; border: 4px dashed #ffe08a; border-radius: 1.25rem; }
+#scan-status { min-height: 1.7em; text-align: center; }
+
 /* ---- ダイアログ ---- */
 dialog {
   width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 2.5px solid var(--outline); border-radius: 1.75rem;

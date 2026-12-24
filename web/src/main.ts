@@ -4,6 +4,8 @@ import {
   type FeederState, MAX_TIMES, RECENT_SEC, type Schedule, clockText, dayText, durationText, lastFed, readState, toCommand,
   untilText,
 } from "./feeder.ts";
+import { scanToken } from "./scan.ts";
+import { readToken } from "./token.ts";
 
 const HUB_URL: string = import.meta.env.VITE_HUB_URL;
 const TOKEN_KEY = "feeder.token";
@@ -46,23 +48,40 @@ async function isRejected(token: string): Promise<boolean> {
   }
 }
 
-$("#register-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const input = $<HTMLInputElement>("#token");
-  const button = $<HTMLButtonElement>("#register-form button");
-  const token = input.value.trim();
-  // トークンに使えない文字があると、WebSocket を作る時点で失敗する
-  button.disabled = true;
-  const rejected = !/^[\w.-]+$/.test(token) || (await isRejected(token));
-  button.disabled = false;
+async function register(token: string | undefined): Promise<void> {
+  const buttons = document.querySelectorAll<HTMLButtonElement>("#register-form button");
+  $("#register-error").textContent = "";
+  for (const button of buttons) button.disabled = true;
+  const rejected = !token || (await isRejected(token));
+  for (const button of buttons) button.disabled = false;
   if (rejected) {
     $("#register-error").textContent = "このトークンは使えません。途中で切れていないか、期限が切れていないか確認してください。";
-    input.focus();
     return;
   }
-  input.value = "";
+  $<HTMLInputElement>("#token").value = "";
   localStorage.setItem(TOKEN_KEY, token);
   start(token);
+}
+
+$("#register-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  void register(readToken($<HTMLInputElement>("#token").value));
+});
+
+// http で開いたときなど、カメラを使えない環境ではボタンを出さない
+$("#scan").hidden = !navigator.mediaDevices?.getUserMedia;
+$("#scan").addEventListener("click", async () => {
+  $("#register-error").textContent = "";
+  try {
+    const token = await scanToken($("#scanner"), $("#camera"), $("#scan-status"));
+    if (token) await register(token);
+  } catch (error) {
+    const name = error instanceof DOMException ? error.name : "";
+    $("#register-error").textContent =
+      name === "NotAllowedError" ? "カメラの使用が許可されていません。ブラウザーの設定でこの画面のカメラを許可するか、トークンを貼り付けてください。"
+      : name === "NotFoundError" ? "カメラが見つかりません。トークンを貼り付けてください。"
+      : "カメラを使えませんでした。ほかのアプリが使っていないか確認するか、トークンを貼り付けてください。";
+  }
 });
 
 // ---- 操作 ----
@@ -404,7 +423,7 @@ for (const [type, input] of [["pointerdown", "pointer"], ["keydown", "keyboard"]
 }
 
 // 登録用リンク（#token=...）。# 以降はサーバーに送られない。履歴に残さないよう、すぐに消す
-const linked = /^#token=([\w.-]+)$/.exec(location.hash)?.[1];
+const linked = location.hash && readToken(location.href);
 if (linked) {
   history.replaceState(null, "", location.pathname);
   localStorage.setItem(TOKEN_KEY, linked);

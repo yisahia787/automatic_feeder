@@ -24,7 +24,7 @@ node --env-file=.env.production tools/token.ts --project feeder --role device --
 node --env-file=.env.production tools/token.ts --project feeder --role operator --sub my-phone
 ```
 
-1 つ目は ESP32 用、2 つ目は操作する端末用。端末ごとに `--sub` を変えて発行すると、紛失時にその端末だけ失効できる。
+1 つ目は ESP32 用、2 つ目は操作する端末用。操作用は、device-hub のトークン発行画面（device-hub の `docs/12-token-gui.md`）で発行すると QR コードが表示され、端末のカメラで登録できる。端末ごとに `--sub` を変えて発行すると、紛失時にその端末だけ失効できる。
 
 ### 2. ESP32 に書き込む
 
@@ -45,7 +45,7 @@ npx wrangler login
 npm run deploy
 ```
 
-表示された URL を端末で開き、操作用のトークンを登録する。iPhone でホーム画面に追加した場合、Safari とは保存場所が別なので、ホーム画面から開いてもう一度登録する。
+表示された URL を端末で開き、「カメラで読み取る」で QR コードを読むか、操作用のトークンを貼り付けて登録する。iPhone でホーム画面に追加した場合、Safari とは保存場所が別なので、ホーム画面から開いてもう一度登録する。
 
 ## ファームウェアの更新
 
@@ -92,5 +92,6 @@ git -C vendor/device-hub pull origin main
 |---|---|
 | ずっとオフライン | シリアルの出力。`wifi:` が出なければ SSID とパスワード、出るなら `HUB_HOST` と `HUB_TOKEN` |
 | 「時計がまだ合っていません」 | ルーターが NTP（UDP 123）を通すか |
+| カメラが使えない | ブラウザーの設定で、この画面のカメラを許可しているか。貼り付けでも登録できる |
 | 記録に「給餌できず」がある | 停電などで予定から 30 分以上遅れた。必要なら手動で給餌する |
 | 記録はあるのにエサが出ていない | 円盤の詰まり、エサの残量、モーターの電源、円盤の位置 |

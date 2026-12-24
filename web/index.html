@@ -19,11 +19,12 @@
     <main id="register" hidden>
       <form id="register-form" class="card" aria-labelledby="register-title">
         <h2 id="register-title">この端末を登録する</h2>
-        <p id="register-help">発行した操作用トークンを貼り付けてください。この端末のブラウザーに保存され、次からは入力なしで開けます。</p>
-        <label for="token">操作用トークン</label>
+        <p id="register-help">発行した操作用トークンを、QR コードか貼り付けで登録します。この端末のブラウザーに保存され、次からは入力なしで開けます。</p>
+        <button id="scan" type="button" class="primary">カメラで読み取る</button>
+        <label for="token">または、操作用トークンを貼り付ける</label>
         <input id="token" name="token" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="register-help register-error">
         <p id="register-error" class="error" role="alert"></p>
-        <button type="submit" class="primary">登録する</button>
+        <button id="register-submit" type="submit">登録する</button>
       </form>
     </main>
 
@@ -114,6 +115,13 @@
         </details>
       </div>
     </main>
+
+    <dialog id="scanner" class="sheet" aria-labelledby="scanner-title">
+      <h1 id="scanner-title" tabindex="-1" autofocus>QR コードを読み取る</h1>
+      <div class="finder"><video id="camera" playsinline muted></video></div>
+      <p id="scan-status" role="status"></p>
+      <form method="dialog" class="actions"><button>やめる</button></form>
+    </dialog>
 
     <dialog id="editor" class="sheet" aria-labelledby="editor-title">
       <form id="schedule" aria-labelledby="editor-title" novalidate>
