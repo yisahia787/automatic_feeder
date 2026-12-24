@@ -17,7 +17,7 @@
     </header>
 
     <main id="register" hidden>
-      <form id="register-form" aria-labelledby="register-title">
+      <form id="register-form" class="card" aria-labelledby="register-title">
         <h2 id="register-title">この端末を登録する</h2>
         <p id="register-help">発行した操作用トークンを貼り付けてください。この端末のブラウザーに保存され、次からは入力なしで開けます。</p>
         <label for="token">操作用トークン</label>
@@ -31,56 +31,65 @@
       <p id="notice" class="notice" role="status" hidden></p>
 
       <section class="now" aria-labelledby="next-title">
-        <div class="dial">
-          <svg viewBox="0 0 240 240" aria-hidden="true">
-            <circle class="track" cx="120" cy="120" r="92"/>
-            <g id="dial-hours"></g>
-            <g id="dial-marks"></g>
-            <path id="dial-now" class="hand" d="M120 12v32"/>
-          </svg>
-          <div class="dial-text">
-            <h2 id="next-title">次の給餌</h2>
-            <p id="next-time"></p>
-            <p id="next-until"></p>
-          </div>
+        <div class="bubble">
+          <h2 id="next-title">つぎの給餌</h2>
+          <p id="next-time"></p>
+          <p id="next-until"></p>
         </div>
+        <svg id="feeder" class="asleep" viewBox="0 0 290 222" aria-hidden="true">
+          <ellipse class="shadow" cx="150" cy="208" rx="136" ry="10"/>
+          <g class="box">
+            <path class="shell" d="M204 142l14-18h58l8 18z"/>
+            <rect class="shell" x="204" y="142" width="80" height="64" rx="7"/>
+            <rect class="shell" x="234" y="138" width="20" height="10" rx="3"/>
+            <g class="awake"><circle class="eye" cx="229" cy="170" r="4.5"/><circle class="eye" cx="259" cy="170" r="4.5"/></g>
+            <path class="closed" d="M223 170q6 5 12 0M253 170q6 5 12 0"/>
+            <path class="mouth" d="M239 175q5 5 10 0"/>
+            <circle class="cheek" cx="218" cy="181" r="5.5"/><circle class="cheek" cx="270" cy="181" r="5.5"/>
+          </g>
+          <g class="wire">
+            <path class="sleeve" d="M164 124C172 158 190 176 206 164"/>
+            <path class="yellow" d="M164 124C172 158 190 176 206 164" transform="translate(3 -3)"/>
+            <path class="orange" d="M164 124C172 158 190 176 206 164" transform="translate(1 -1)"/>
+            <path class="red" d="M164 124C172 158 190 176 206 164" transform="translate(-1 1)"/>
+            <path class="purple" d="M164 124C172 158 190 176 206 164" transform="translate(-3 3)"/>
+            <path class="signal" d="M164 124C172 158 190 176 206 164" pathLength="100"/>
+          </g>
+          <path class="base" d="M50 156v42M150 156v42"/>
+          <path class="boot" d="M34 206q0-14 16-14h8v14zM166 206q0-14-16-14h-8v14z"/>
+          <g class="kibbles">
+            <circle cx="94" cy="190" r="5"/><circle cx="107" cy="190" r="4.5"/><circle cx="87" cy="191" r="4"/><circle cx="100" cy="191" r="5"/><circle cx="113" cy="191" r="4"/>
+          </g>
+          <path class="pile" d="M78 192q22-13 44 0z"/>
+          <path class="bowl" d="M68 190h64l-7 14q-2 3-5 3H80q-3 0-5-3z"/>
+          <g class="body">
+            <path class="foot" d="M36 124v22a64 27 0 0 0 128 0v-22z"/>
+            <path class="shell" d="M32 50v74a68 28.5 0 0 0 136 0V50z"/>
+            <g transform="translate(100 50) scale(1 .42)">
+              <circle class="shell" r="68"/>
+              <g class="disc"><circle cx="18.4" cy="-44.3" r="14"/><circle cx="44.3" cy="-18.4" r="14"/><circle cx="44.3" cy="18.4" r="14"/><circle cx="18.4" cy="44.3" r="14"/><circle cx="-18.4" cy="44.3" r="14"/><circle cx="-44.3" cy="18.4" r="14"/><circle cx="-44.3" cy="-18.4" r="14"/><circle cx="-18.4" cy="-44.3" r="14"/></g>
+            </g>
+            <g class="awake"><circle class="eye" cx="76" cy="106" r="7"/><circle class="eye" cx="124" cy="106" r="7"/></g>
+            <path class="closed" d="M67 106q9 8 18 0M115 106q9 8 18 0"/>
+            <path class="mouth" d="M91 112q9 10 18 0"/>
+            <circle class="cheek" cx="57" cy="119" r="9"/><circle class="cheek" cx="143" cy="119" r="9"/>
+          </g>
+        </svg>
         <button id="feed" type="button" class="primary feed">エサをあげる</button>
         <p id="last"></p>
         <p id="feed-result" role="status"></p>
       </section>
 
       <div class="side">
-        <form id="schedule" aria-labelledby="schedule-title" novalidate>
-          <h2 id="schedule-title">給餌の予定</h2>
-          <fieldset class="modes">
-            <legend class="visually-hidden">予定の決め方</legend>
-            <label><input type="radio" name="mode" value="times"><span>時刻を指定</span></label>
-            <label><input type="radio" name="mode" value="interval"><span>一定の間隔</span></label>
-            <label><input type="radio" name="mode" value="off"><span>止める</span></label>
-          </fieldset>
-
-          <div id="mode-times">
-            <ul id="times"></ul>
-            <button id="add-time" type="button">時刻を追加</button>
-          </div>
-          <div id="mode-interval">
-            <div class="interval">
-              <input id="hours" type="number" inputmode="numeric" min="0" max="168" step="1"><label for="hours">時間</label>
-              <input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1"><label for="minutes">分ごと</label>
-            </div>
-            <p class="hint">最初の給餌は、保存してからこの時間がたった後です。</p>
-          </div>
-          <p id="mode-off" class="hint">自動では給餌しません。「エサをあげる」は使えます。</p>
-
-          <p id="schedule-error" class="error" role="alert"></p>
-          <div id="schedule-actions" class="actions">
-            <button type="submit" class="save">予定を保存</button>
-            <button id="revert" type="button">変更を取り消す</button>
-          </div>
+        <section id="current" class="card" aria-labelledby="current-title">
+          <h2 id="current-title">いまの予定</h2>
+          <p id="plan-text"></p>
+          <ul id="plan-chips"></ul>
+          <button id="edit" type="button">予定を変える</button>
           <p id="schedule-result" role="status"></p>
-        </form>
+        </section>
 
-        <section aria-labelledby="history-title">
+        <section class="card" aria-labelledby="history-title">
           <h2 id="history-title">最近の記録</h2>
           <ol id="history"></ol>
         </section>
@@ -104,6 +113,37 @@
         </details>
       </div>
     </main>
+
+    <dialog id="editor" class="sheet" aria-labelledby="editor-title">
+      <form id="schedule" aria-labelledby="editor-title" novalidate>
+        <h1 id="editor-title">予定を変える</h1>
+        <fieldset class="modes">
+          <legend class="visually-hidden">予定の決め方</legend>
+          <label><input type="radio" name="mode" value="times"><span>時刻を指定</span></label>
+          <label><input type="radio" name="mode" value="interval"><span>一定の間隔</span></label>
+          <label><input type="radio" name="mode" value="off"><span>止める</span></label>
+        </fieldset>
+
+        <div id="mode-times">
+          <ul id="times"></ul>
+          <button id="add-time" type="button">時刻を追加</button>
+        </div>
+        <div id="mode-interval">
+          <div class="interval">
+            <input id="hours" type="number" inputmode="numeric" min="0" max="168" step="1"><label for="hours">時間</label>
+            <input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1"><label for="minutes">分ごと</label>
+          </div>
+          <p class="hint">最初の給餌は、保存してからこの時間がたった後です。</p>
+        </div>
+        <p id="mode-off" class="hint">自動では給餌しません。「エサをあげる」は使えます。</p>
+
+        <p id="schedule-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button id="cancel" type="button">やめる</button>
+          <button type="submit" class="primary save">予定を保存</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="confirm" aria-labelledby="confirm-title">
       <h1 id="confirm-title">もう一度あげますか？</h1>

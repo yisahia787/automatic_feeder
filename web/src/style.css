@@ -1,16 +1,24 @@
+@font-face { font-family: Rounded; font-weight: 500; font-display: swap; src: url("./generated/rounded-500.woff2") format("woff2"); }
+@font-face { font-family: Rounded; font-weight: 800; font-display: swap; src: url("./generated/rounded-800.woff2") format("woff2"); }
+@font-face { font-family: Rounded; font-weight: 500; font-display: swap; unicode-range: U+0-FF; src: url("@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: Rounded; font-weight: 800; font-display: swap; unicode-range: U+0-FF; src: url("@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-800-normal.woff2") format("woff2"); }
+
+/* クリーム、黄、水色と、暗い配色の 3 色は旧版の画面から引き継ぐ */
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#eaf1f7, #10202f);
-  --panel: light-dark(#ffffff, #1a2f43);
-  --ink: light-dark(#17324d, #e6eff7);
-  --quiet: light-dark(#50677d, #a5b9cb);
-  --line: light-dark(#6f879c, #7590a8);
-  --track: light-dark(#cbdbe9, #2a455e);
-  --blue: light-dark(#1d5fa8, #8fc0f2);
-  --on-blue: light-dark(#ffffff, #10202f);
-  --yellow: #ffd43b;
-  --on-yellow: #17324d;
-  --red: light-dark(#a8261c, #ffb0a6);
+  --cream: light-dark(#fffae6, #242424);
+  --yellow: light-dark(#fff59c, #aea874);
+  --blue: light-dark(#9ec5ff, #4e5f79);
+  --card: light-dark(#ffffff, #333230);
+  --ink: light-dark(#4a4033, #fff6da);
+  --quiet: light-dark(#756a5a, #cfc6b0);
+  --outline: light-dark(#4a4033, #8f8775);
+  --soft: light-dark(#f0e6c4, #4a4843);
+  --on-yellow: light-dark(#4a4033, #242424);
+  --red: light-dark(#b3322a, #ffb0a6);
+  --pink: light-dark(#ffa9b4, #d98a95);
+  --kibble: light-dark(#c98a4b, #b98150);
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   accent-color: var(--blue);
 }
 
@@ -18,67 +26,124 @@
 [hidden] { display: none !important; }
 
 body {
-  margin: 0 auto;
-  max-width: 64rem;
-  padding: 1rem max(1rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-  background: var(--ground);
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--cream);
   color: var(--ink);
-  font: 1rem/1.7 "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font: 500 1rem/1.7 Rounded, "Hiragino Maru Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", system-ui, sans-serif;
 }
 
 h1, h2, p, ul, ol { margin: 0; padding: 0; }
-h1 { font-size: 1.125rem; }
-h2 { font-size: 1.125rem; }
-.hint, #last, #next-until { color: var(--quiet); }
+h1, h2 { font-size: 1.1875rem; font-weight: 800; }
+.hint, #last, #next-until, #plan-text { color: var(--quiet); }
 .hint { font-size: 0.9375rem; }
-.error { color: var(--red); font-weight: 700; }
+.error { color: var(--red); font-weight: 800; }
 :is(.error, [role="status"]):empty { display: none; }
 
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-block-end: 1rem; }
-#link { font-size: 0.9375rem; }
-#link::before { content: ""; display: inline-block; width: 0.625rem; height: 0.625rem; margin-inline-end: 0.5rem; border: 2px solid var(--quiet); border-radius: 50%; }
-#link[data-online="true"]::before { background: var(--blue); border-color: var(--blue); }
+/* ---- 見出しの帯。下の縁を波形にする ---- */
+header {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) max(1rem, calc((100% - 62rem) / 2)) 1.5rem;
+  background: var(--yellow); color: var(--on-yellow);
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 0.75rem) no-repeat, radial-gradient(circle at 50% 0, #000 0.75rem, #0000 0.78rem) 50% 100% / 1.5rem 0.78rem repeat-x;
+}
+header h1 { font-size: 1.375rem; }
+#link { font-size: 0.9375rem; font-weight: 800; }
+#link:not(:empty)::before { content: ""; display: inline-block; width: 0.75rem; height: 0.75rem; margin-inline-end: 0.4rem; border: 2px solid currentColor; border-radius: 50%; }
+#link[data-online="true"]::before { background: #3f9b5b; }
 
-button, input { font: inherit; color: inherit; min-height: 3rem; border-radius: 0.5rem; }
-button { padding: 0.5rem 1.25rem; border: 1.5px solid var(--line); background: transparent; font-weight: 700; cursor: pointer; touch-action: manipulation; }
-button:hover:enabled { background: color-mix(in srgb, var(--blue) 12%, transparent); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-input:not([type="radio"]) { padding: 0.5rem 0.75rem; border: 1.5px solid var(--line); background: var(--ground); }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.primary, .primary:hover:enabled { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); }
-.primary:hover:enabled { filter: brightness(1.05); }
-.save, .save:hover:enabled { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
-.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* ---- 部品 ---- */
+button, input { font: inherit; color: inherit; min-height: 3rem; border-radius: 1rem; }
+button {
+  padding: 0.4rem 1.25rem; border: 2.5px solid var(--outline); background: var(--card); font-weight: 800;
+  box-shadow: 0 4px 0 var(--outline); cursor: pointer; touch-action: manipulation;
+  transition: translate 0.12s, box-shadow 0.12s, background-color 0.15s;
+}
+button:hover:enabled { background: color-mix(in srgb, var(--yellow) 45%, var(--card)); }
+button:active:enabled { translate: 0 4px; box-shadow: 0 0 0 var(--outline); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.primary { background: var(--blue); }
+.primary:hover:enabled { background: color-mix(in srgb, var(--blue) 80%, white); }
+input:not([type="radio"]) { padding: 0.4rem 0.75rem; border: 2.5px solid var(--outline); background: var(--cream); }
+:focus-visible { outline: 3px solid light-dark(#1d5fa8, #9ec5ff); outline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 0.75rem; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1.25rem; border: 2.5px solid var(--outline); border-radius: 1.5rem; background: var(--card); }
+.card > button { justify-self: start; }
 
-.notice { grid-column: 1 / -1; padding: 0.75rem 1rem; border-inline-start: 0.375rem solid var(--yellow); background: var(--panel); }
+main { max-width: 64rem; margin-inline: auto; padding: 0.75rem max(1rem, env(safe-area-inset-right)) calc(2.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+#panel { display: grid; gap: 1.75rem; }
+#register-form { max-width: 30rem; margin-inline: auto; }
+#token { width: 100%; }
+.notice { grid-column: 1 / -1; padding: 0.75rem 1.125rem; border-radius: 1rem; background: var(--soft); }
 
-#panel { display: grid; gap: 2rem; }
+/* ---- 給餌器の絵と、次の給餌 ---- */
 .now { display: grid; justify-items: center; align-content: start; gap: 0.75rem; text-align: center; }
-.dial { position: relative; width: min(100%, 22rem); }
-.dial svg { display: block; width: 100%; }
-.track { fill: none; stroke: var(--track); stroke-width: 22; }
-.hour { fill: var(--quiet); font-size: 11px; text-anchor: middle; dominant-baseline: central; }
-.planned { fill: var(--panel); stroke: var(--blue); stroke-width: 3; }
-.fed { fill: var(--yellow); stroke: var(--on-yellow); stroke-width: 1.5; }
-.hand { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
-.dial-text { position: absolute; inset: 0; display: grid; place-content: center; }
-.dial-text h2 { font-size: 0.9375rem; font-weight: 400; }
-#next-time { font-size: 2.5rem; font-weight: 700; line-height: 1.2; }
-#next-time.words { font-size: 1.375rem; }
-.feed { width: min(100%, 22rem); min-height: 4rem; font-size: 1.25rem; }
+.bubble { position: relative; min-width: 15rem; margin-block-end: 0.5rem; padding: 0.5rem 1.5rem 0.75rem; border: 2.5px solid var(--outline); border-radius: 1.75rem; background: var(--card); }
+.bubble::after { content: ""; position: absolute; left: 32%; bottom: -0.72rem; width: 1.125rem; height: 1.125rem; margin-inline-start: -0.5625rem; border: solid var(--outline); border-width: 0 2.5px 2.5px 0; border-end-end-radius: 0.3rem; background: var(--card); rotate: 45deg; }
+.bubble h2 { font-size: 0.9375rem; }
+#next-time { font-size: 2.75rem; font-weight: 800; line-height: 1.15; }
+#next-time.words { font-size: 1.5rem; line-height: 1.6; }
 
-.side { display: grid; align-content: start; gap: 2rem; }
-#schedule { display: grid; gap: 1rem; padding: 1.25rem; border-radius: 1rem; background: var(--panel); }
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; border: 1.5px solid var(--line); border-radius: 0.5rem; }
-.modes label { position: relative; display: grid; cursor: pointer; }
+/* 実物の色なので、暗い配色でも白と黒のまま描く */
+#feeder { width: min(88%, 20rem); overflow: visible; stroke: var(--line); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; --turn: 0deg; --line: light-dark(#4a4033, #1a1815); }
+.shadow { fill: var(--soft); stroke: none; }
+.shell { fill: light-dark(#ffffff, #efe9da); }
+.foot, .boot { fill: light-dark(#4a4033, #5d5548); }
+.base { fill: none; stroke: light-dark(#4a4033, #5d5548); stroke-width: 11; }
+.eye { fill: #4a4033; stroke: none; }
+.closed, .mouth { fill: none; stroke: #4a4033; }
+.box :is(.closed, .mouth) { stroke-width: 3; }
+.cheek { fill: #ffa9b4; stroke: none; }
+/* 上面は斜めから見た円なので、縦につぶれた座標の中で回す */
+.disc { rotate: var(--turn); fill: light-dark(#ddcfa6, #a89d7f); }
+.disc circle, .body .shell { vector-effect: non-scaling-stroke; }
+.disc circle { stroke-width: 2.5; }
+.wire path { fill: none; stroke-width: 2.4; }
+.wire .sleeve { stroke-width: 13; }
+.wire .yellow { stroke: #ffd95a; }
+.wire .orange { stroke: #ff9f5a; }
+.wire .red { stroke: #f0645a; }
+.wire .purple { stroke: #7a6fd0; }
+.wire .signal { stroke: #ffffff; stroke-width: 9; stroke-dasharray: 14 200; stroke-dashoffset: 15; opacity: 0; }
+.pile, .kibbles { fill: var(--kibble); }
+.kibbles { stroke-width: 2; }
+.kibbles circle { opacity: 0; }
+.bowl { fill: light-dark(#9ec5ff, #7fa3d6); }
+#feeder:not(.asleep) .closed, #feeder.asleep .awake { display: none; }
+
+.feed { width: min(100%, 22rem); min-height: 4rem; border-radius: 1.5rem; font-size: 1.375rem; }
+
+/* ---- いまの予定（表示だけ） ---- */
+.side { display: grid; align-content: start; gap: 1.25rem; }
+#plan-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; }
+#plan-chips:empty { display: none; }
+#plan-chips li { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 1rem; border-radius: 2rem; background: var(--soft); font-size: 1.25rem; font-weight: 800; }
+#plan-chips .upcoming { background: var(--yellow); color: var(--on-yellow); }
+#plan-chips span { font-size: 0.875rem; }
+
+#history { list-style: none; }
+#history li { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.375rem; }
+#history li + li { border-block-start: 2px dotted var(--soft); }
+#history .missed { color: var(--red); font-weight: 800; }
+
+details { padding-inline: 0.25rem; }
+summary { padding-block: 0.5rem; font-weight: 800; cursor: pointer; }
+details > * + * { margin-block-start: 0.5rem; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.steps button { padding-inline: 0; }
+
+/* ---- 入力 ---- */
+#schedule { display: grid; gap: 1.25rem; }
+.modes { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); min-width: 0; margin: 0; padding: 0; border: 2.5px solid var(--outline); border-radius: 1rem; background: var(--cream); }
+.modes::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: calc(100% / 3); border-radius: 0.8rem; background: var(--blue); }
+.modes:has([value="interval"]:checked)::before { translate: 100%; }
+.modes:has([value="off"]:checked)::before { translate: 200%; }
+.modes label { position: relative; display: grid; }
 .modes input { position: absolute; inset: 0; margin: 0; min-height: 0; opacity: 0; cursor: pointer; }
-.modes span { display: grid; place-items: center; min-height: 3rem; padding: 0.25rem; border-radius: 0.3rem; font-size: 0.9375rem; font-weight: 700; }
-.modes :checked + span { background: var(--blue); color: var(--on-blue); }
-.modes :focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
+.modes span { display: grid; place-items: center; min-height: 3rem; border-radius: 0.8rem; font-size: 0.9375rem; font-weight: 800; }
+.modes :focus-visible + span { outline: 3px solid light-dark(#1d5fa8, #9ec5ff); outline-offset: 3px; }
 @media (forced-colors: active) { .modes :checked + span { background: Highlight; color: HighlightText; } }
-
-#times { display: grid; gap: 0.5rem; list-style: none; margin-block-end: 0.75rem; }
+#times { display: grid; gap: 0.75rem; list-style: none; margin-block-end: 1rem; }
 #times:empty { display: none; }
 #times li { display: flex; gap: 0.5rem; }
 #times input { flex: 1; min-width: 0; font-size: 1.25rem; }
@@ -86,28 +151,63 @@ input:not([type="radio"]) { padding: 0.5rem 0.75rem; border: 1.5px solid var(--l
 .interval input { width: 5rem; font-size: 1.25rem; text-align: end; }
 .interval label { margin-inline-end: 0.5rem; }
 
-#history { list-style: none; }
-#history li { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.375rem; border-block-end: 1px solid var(--track); }
-#history .missed { color: var(--red); font-weight: 700; }
-
-details { border-block-end: 1px solid var(--track); }
-details[open] { padding-block-end: 1rem; }
-.side details + details { margin-block-start: -1.5rem; }
-summary { padding-block: 0.625rem; font-weight: 700; cursor: pointer; }
-details > * + * { margin-block-start: 0.5rem; }
-.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
-.steps button { padding-inline: 0; }
-
-#register form { display: grid; gap: 0.75rem; max-width: 30rem; margin-inline: auto; padding: 1.25rem; border-radius: 1rem; background: var(--panel); }
-
-dialog { max-width: min(24rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: 1rem; background: var(--panel); color: var(--ink); }
+/* ---- ダイアログ ---- */
+dialog {
+  width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 2.5px solid var(--outline); border-radius: 1.75rem;
+  background: var(--card); color: var(--ink); opacity: 0;
+  transition-property: opacity, translate, display, overlay; transition-duration: 0.3s; transition-timing-function: ease-out; transition-behavior: allow-discrete;
+}
+dialog[open] { opacity: 1; }
+@starting-style { dialog[open] { opacity: 0; } }
 dialog:modal { overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(10 25 40 / 0.6); overflow: hidden; overscroll-behavior: contain; }
-dialog .actions { margin-block-start: 1.25rem; justify-content: end; }
+dialog::backdrop {
+  background: rgb(74 64 51 / 0); overflow: hidden; overscroll-behavior: contain;
+  transition-property: background-color, display, overlay; transition-duration: 0.3s; transition-behavior: allow-discrete;
+}
+dialog[open]::backdrop { background: rgb(40 34 26 / 0.55); }
+@starting-style { dialog[open]::backdrop { background: rgb(74 64 51 / 0); } }
+#confirm .actions { margin-block-start: 1.25rem; }
 
 .visually-hidden { position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; margin: -1px; padding: 0; white-space: nowrap; }
 
-@media (min-width: 52rem) {
-  #panel { grid-template-columns: 1fr 1fr; gap: 2rem 3rem; }
-  .dial, .feed { width: min(100%, 26rem); }
+@media (max-width: 40rem) {
+  .sheet { width: 100%; max-width: none; margin-block-end: 0; border-width: 2.5px 0 0; border-end-start-radius: 0; border-end-end-radius: 0; padding-block-end: calc(1.5rem + env(safe-area-inset-bottom)); }
 }
+@media (min-width: 52rem) {
+  #panel { grid-template-columns: 1fr 1fr; gap: 1.5rem 3rem; }
+}
+
+/* ---- 動き。減らす設定の端末では、薄れる表示だけにする ---- */
+@media (prefers-reduced-motion: reduce) {
+  dialog, dialog::backdrop { transition-duration: 0.1s; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog { translate: 0 3rem; }
+  dialog[open] { translate: 0 0; transition-timing-function: ease-out, var(--bounce), ease-out, ease-out; }
+  @starting-style { dialog[open] { translate: 0 3rem; } }
+
+  .modes::before { transition: translate 0.35s var(--bounce); }
+  .disc { transition: rotate 0.8s var(--bounce); }
+  #feeder:not(.asleep) .eye { transform-box: fill-box; transform-origin: center; animation: blink 1.5s 0.4s 3; }
+  #plan-chips li { animation: pop 0.45s calc(var(--order) * 70ms) var(--bounce) backwards; }
+  #times .added { animation: pop 0.3s var(--bounce); }
+  .notice { animation: pop 0.35s ease-out; }
+
+  .disc { transition-delay: 0.3s; }
+  .feeding .box { transform-box: fill-box; transform-origin: 50% 100%; animation: nod 0.35s ease-in-out; }
+  .feeding .signal { animation: signal 0.4s 0.05s linear; }
+  .feeding .body { transform-box: fill-box; transform-origin: 50% 100%; animation: wiggle 0.8s 0.35s ease-in-out; }
+  .feeding .kibbles circle { animation: drop 0.55s 0.7s cubic-bezier(0.5, 0, 0.9, 0.6); }
+  .feeding .kibbles circle:nth-child(2) { animation-delay: 0.8s; }
+  .feeding .kibbles circle:nth-child(3) { animation-delay: 0.92s; }
+  .feeding .kibbles circle:nth-child(4) { animation-delay: 1.02s; }
+  .feeding .kibbles circle:nth-child(5) { animation-delay: 1.12s; }
+  .feeding .pile { transform-box: fill-box; transform-origin: 50% 100%; animation: plump 0.5s 1.3s var(--bounce); }
+}
+@keyframes blink { 0%, 86%, 100% { transform: scaleY(1); } 93% { transform: scaleY(0.1); } }
+@keyframes nod { 50% { transform: scale(1.05, 0.93); } }
+@keyframes signal { from { opacity: 1; stroke-dashoffset: -100; } to { opacity: 1; stroke-dashoffset: 14; } }
+@keyframes pop { from { opacity: 0; scale: 0.6; } }
+@keyframes wiggle { 20% { transform: rotate(-3deg) scale(1.03, 0.97); } 45% { transform: rotate(3deg) scale(0.98, 1.03); } 70% { transform: rotate(-1.5deg); } }
+@keyframes drop { 0% { opacity: 1; transform: translateY(-16px); } 90% { opacity: 1; transform: translateY(2px); } 100% { opacity: 0; transform: translateY(3px); } }
+@keyframes plump { 45% { transform: scale(1.06, 1.5); } }

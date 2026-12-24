@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  type Schedule, clockText, dayText, durationText, fedToday, lastFed, readState, toCommand, untilText, upcomingMinutes,
+  type Schedule, clockText, dayText, durationText, lastFed, readState, toCommand, untilText,
 } from "../src/feeder.ts";
 
 const DAY = 1798038000; // 2026-12-24 00:00 JST
@@ -38,12 +38,6 @@ test("送信する予定を整える", () => {
   }
 });
 
-test("これから 24 時間の予定", () => {
-  expect(upcomingMinutes(schedule({ mode: "times", times: ["07:30"] }), undefined, at(0))).toEqual([450]);
-  expect(upcomingMinutes(schedule({ mode: "interval", everyMin: 480 }), at(20), at(12))).toEqual([1200, 240]);
-  expect(upcomingMinutes(schedule({}), undefined, at(0))).toEqual([]);
-});
-
 test("記録", () => {
   const history = [
     { at: at(9), by: "missed" },
@@ -51,7 +45,6 @@ test("記録", () => {
     { at: 0, by: "manual" },
     { at: at(-1), by: "schedule" },
   ];
-  expect(fedToday(history, at(12))).toEqual([480]);
   expect(lastFed(history)?.at).toBe(at(8));
 });
 

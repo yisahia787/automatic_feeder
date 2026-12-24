@@ -67,11 +67,8 @@ export function toCommand(draft: Schedule): { args: object } | { error: string }
 const pad = (n: number): string => String(n).padStart(2, "0");
 const dayOf = (sec: number): number => Math.floor((sec + JST_OFFSET_SEC) / DAY_SEC);
 
-/** 日本時間での 0:00 からの分 */
-export const minuteOfDay = (sec: number): number => Math.floor(((sec + JST_OFFSET_SEC) % DAY_SEC) / 60);
-
 export function clockText(sec: number): string {
-  const minute = minuteOfDay(sec);
+  const minute = Math.floor(((sec + JST_OFFSET_SEC) % DAY_SEC) / 60);
   return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
 }
 
@@ -94,20 +91,5 @@ export function durationText(totalMin: number): string {
 export function untilText(sec: number, now: number): string {
   return sec - now < 60 ? "まもなく" : `あと${durationText(Math.floor((sec - now) / 60))}`;
 }
-
-/** これから 24 時間の給餌を、0:00 からの分で返す */
-export function upcomingMinutes(schedule: Schedule, next: number | undefined, now: number): number[] {
-  if (schedule.mode === "times") {
-    return schedule.times.map((time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3)));
-  }
-  if (schedule.mode === "off" || next === undefined) return [];
-  const result: number[] = [];
-  for (let at = next; at < now + DAY_SEC; at += schedule.everyMin * 60) result.push(minuteOfDay(at));
-  return result;
-}
-
-/** 今日の給餌の記録を、0:00 からの分で返す */
-export const fedToday = (history: HistoryEntry[], now: number): number[] =>
-  history.filter((h) => h.by !== "missed" && h.at > 0 && dayOf(h.at) === dayOf(now)).map((h) => minuteOfDay(h.at));
 
 export const lastFed = (history: HistoryEntry[]): HistoryEntry | undefined => history.find((h) => h.by !== "missed");

@@ -6,3 +6,4 @@ dist/
 secrets.h
 .env*.local
 .dev.vars*
+web/src/generated/

@@ -1,14 +1,18 @@
 // 操作画面。設計は docs/05-web.md
 import { type Device, HubClient, HubError } from "../../vendor/device-hub/client/src/index.ts";
 import {
-  type FeederState, MAX_TIMES, RECENT_SEC, type Schedule, clockText, dayText, fedToday, lastFed, minuteOfDay, readState,
-  toCommand, untilText, upcomingMinutes,
+  type FeederState, MAX_TIMES, RECENT_SEC, type Schedule, clockText, dayText, durationText, lastFed, readState, toCommand,
+  untilText,
 } from "./feeder.ts";
 
 const HUB_URL: string = import.meta.env.VITE_HUB_URL;
 const TOKEN_KEY = "feeder.token";
 const MODEL = "automatic-feeder";
 const CONNECT_PATIENCE_MS = 10_000;
+const STEPS_PER_TURN = 2048;
+const DEGREES_PER_FEED = 45;
+/** 切断中などに済んだ古い給餌では、絵を動かさない */
+const FRESH_SEC = 30;
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 const nowSec = (): number => Date.now() / 1000;
@@ -71,8 +75,11 @@ function start(token: string): void {
   const hub = new HubClient({ url: HUB_URL, token });
   const page = new AbortController();
   const { signal } = page;
-  let draft: Schedule | undefined;
-  let dirty = false;
+  /** 編集中の予定。ダイアログを開いた時点の予定を写す */
+  let draft: Schedule = readState({}).schedule;
+  let shownPlan = "";
+  let shownFeed: string | undefined;
+  let turn = 0;
   let sending = false;
   let slow = false;
 
@@ -86,6 +93,8 @@ function start(token: string): void {
     clearInterval(ticker);
     clearTimeout(patience);
     hub.close();
+    $<HTMLDialogElement>("#editor").close();
+    $<HTMLDialogElement>("#confirm").close();
     localStorage.removeItem(TOKEN_KEY);
     showRegister(message);
   }
@@ -128,42 +137,43 @@ function start(token: string): void {
   });
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-steps]")) {
     const steps = Number(button.dataset.steps);
-    button.addEventListener("click", () => void run("motor.step", { steps }, "#step-result", `${steps} 動かしました。`), { signal });
+    button.addEventListener(
+      "click",
+      async () => {
+        if (await run("motor.step", { steps }, "#step-result", `${steps} 動かしました。`)) turnDisc((steps / STEPS_PER_TURN) * 360);
+      },
+      { signal },
+    );
   }
   on("#unregister", "click", () => leave());
 
-  // ---- 予定の編集。編集中は、給餌器から届いた値で上書きしない ----
+  // ---- 予定の編集 ----
 
-  function edited(): void {
-    dirty = true;
+  function clearError(): void {
     $("#schedule-error").textContent = "";
-    $("#schedule-result").textContent = "";
-    renderActions();
   }
 
   function renderDraft(): void {
-    if (!draft) return;
-    const current = draft;
-    for (const radio of document.querySelectorAll<HTMLInputElement>("[name=mode]")) radio.checked = radio.value === current.mode;
-    for (const mode of ["times", "interval", "off"]) $(`#mode-${mode}`).hidden = mode !== current.mode;
+    for (const radio of document.querySelectorAll<HTMLInputElement>("[name=mode]")) radio.checked = radio.value === draft.mode;
+    for (const mode of ["times", "interval", "off"]) $(`#mode-${mode}`).hidden = mode !== draft.mode;
     $("#times").replaceChildren(
-      ...current.times.map((time, index) => {
+      ...draft.times.map((time, index) => {
         const item = document.createElement("li");
         const input = document.createElement("input");
         input.type = "time";
         input.value = time;
         input.setAttribute("aria-label", `給餌の時刻 ${index + 1}`);
         input.addEventListener("input", () => {
-          current.times[index] = input.value;
-          edited();
+          draft.times[index] = input.value;
+          clearError();
         });
         const remove = document.createElement("button");
         remove.type = "button";
         remove.textContent = "削除";
         remove.setAttribute("aria-label", `給餌の時刻 ${index + 1} を削除`);
         remove.addEventListener("click", () => {
-          current.times.splice(index, 1);
-          edited();
+          draft.times.splice(index, 1);
+          clearError();
           renderDraft();
           $("#add-time").focus();
         });
@@ -171,46 +181,41 @@ function start(token: string): void {
         return item;
       }),
     );
-    $<HTMLButtonElement>("#add-time").disabled = current.times.length >= MAX_TIMES;
-    $<HTMLInputElement>("#hours").value = String(Math.floor(current.everyMin / 60));
-    $<HTMLInputElement>("#minutes").value = String(current.everyMin % 60);
-    renderActions();
+    $<HTMLButtonElement>("#add-time").disabled = draft.times.length >= MAX_TIMES;
+    $<HTMLInputElement>("#hours").value = String(Math.floor(draft.everyMin / 60));
+    $<HTMLInputElement>("#minutes").value = String(draft.everyMin % 60);
   }
 
-  function renderActions(): void {
-    $("#schedule-actions").hidden = !dirty;
-    $<HTMLButtonElement>("#schedule .save").disabled = sending || !canOperate();
-  }
-
+  on("#edit", "click", () => {
+    draft = structuredClone(state().schedule);
+    clearError();
+    $("#schedule-result").textContent = "";
+    renderDraft();
+    $<HTMLDialogElement>("#editor").showModal();
+  });
+  on("#cancel", "click", () => $<HTMLDialogElement>("#editor").close());
   on("#schedule", "change", (event) => {
     const target = event.target as HTMLInputElement;
-    if (target.name !== "mode" || !draft) return;
+    if (target.name !== "mode") return;
     draft.mode = target.value as Schedule["mode"];
-    edited();
+    clearError();
     renderDraft();
   });
   on("#add-time", "click", () => {
-    if (!draft) return;
     draft.times.push("");
-    edited();
+    clearError();
     renderDraft();
+    $("#times li:last-child").classList.add("added");
     $<HTMLInputElement>("#times li:last-child input").focus();
   });
   for (const id of ["#hours", "#minutes"]) {
     on(id, "input", () => {
-      if (!draft) return;
       draft.everyMin = Number($<HTMLInputElement>("#hours").value) * 60 + Number($<HTMLInputElement>("#minutes").value);
-      edited();
+      clearError();
     });
   }
-  on("#revert", "click", () => {
-    dirty = false;
-    $("#schedule-error").textContent = "";
-    render();
-  });
   on("#schedule", "submit", async (event) => {
     event.preventDefault();
-    if (!draft || !dirty) return;
     const command = toCommand(draft);
     if ("error" in command) {
       $("#schedule-error").textContent = command.error;
@@ -218,11 +223,16 @@ function start(token: string): void {
       (draft.mode === "interval" ? $("#hours") : (empty ?? $("#add-time"))).focus();
       return;
     }
-    const sent = JSON.stringify(draft);
+    if (!canOperate()) {
+      $("#schedule-error").textContent = "給餌器とつながっていないため、保存できません。つながってからもう一度押してください。";
+      return;
+    }
     if (await run("schedule.set", command.args, "#schedule-result", "予定を保存しました。")) {
-      // 送信中にさらに編集していたら、その内容を残す
-      if (JSON.stringify(draft) === sent) dirty = false;
-      render();
+      $<HTMLDialogElement>("#editor").close();
+    } else {
+      // 結果の欄はダイアログの後ろに隠れるため、理由をダイアログの中に移す
+      $("#schedule-error").textContent = $("#schedule-result").textContent;
+      $("#schedule-result").textContent = "";
     }
   });
 
@@ -244,25 +254,56 @@ function start(token: string): void {
     return "";
   }
 
-  function renderDial(current: FeederState): void {
-    const now = nowSec();
-    const mark = (kind: string, minute: number, r: number): SVGCircleElement => {
-      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      const angle = (minute / 1440) * 2 * Math.PI;
-      circle.setAttribute("class", kind);
-      circle.setAttribute("cx", String(120 + 92 * Math.sin(angle)));
-      circle.setAttribute("cy", String(120 - 92 * Math.cos(angle)));
-      circle.setAttribute("r", String(r));
-      return circle;
-    };
-    const planned = upcomingMinutes(current.schedule, current.next, now);
-    // 間隔が短いと丸が重なるため、小さくする
-    const size = planned.length > 24 ? 2 : 7;
-    $("#dial-marks").replaceChildren(
-      ...planned.map((minute) => mark("planned", minute, size)),
-      ...fedToday(current.history, now).map((minute) => mark("fed", minute, 5)),
+  function turnDisc(degrees: number): void {
+    turn += degrees;
+    $<SVGElement>("#feeder").style.setProperty("--turn", `${turn}deg`);
+  }
+
+  /** 新しい給餌の記録が届いたら、絵を動かす */
+  function renderFeeder(current: FeederState, usable: boolean): void {
+    const feeder = $<SVGElement>("#feeder");
+    feeder.classList.toggle("asleep", !usable);
+    if (!device()) return;
+    const last = lastFed(current.history);
+    const key = JSON.stringify(current.history);
+    const fresh = last !== undefined && current.history[0] === last && (last.at === 0 || nowSec() - last.at < FRESH_SEC);
+    if (shownFeed !== undefined && shownFeed !== key && fresh) {
+      turnDisc(DEGREES_PER_FEED);
+      feeder.classList.remove("feeding");
+      // 続けて給餌したときも、動きを最初からやり直す
+      feeder.getBoundingClientRect();
+      feeder.classList.add("feeding");
+    }
+    shownFeed = key;
+  }
+
+  function renderPlan(current: FeederState): void {
+    const { schedule } = current;
+    const upcoming = current.next === undefined ? "" : clockText(current.next);
+    const plan = JSON.stringify([schedule, schedule.mode === "times" && upcoming]);
+    // 同じ内容で作り直すと、そのたびに札の動きが出てしまう
+    if (plan === shownPlan) return;
+    shownPlan = plan;
+    $("#plan-text").textContent = {
+      times: "毎日、この時刻にあげます。",
+      interval: "この間隔であげます。",
+      off: "自動の給餌は止まっています。",
+    }[schedule.mode];
+    const labels = { times: schedule.times, interval: [`${durationText(schedule.everyMin)}ごと`], off: [] }[schedule.mode];
+    $("#plan-chips").replaceChildren(
+      ...labels.map((label, index) => {
+        const chip = document.createElement("li");
+        chip.textContent = label;
+        chip.style.setProperty("--order", String(index));
+        if (schedule.mode === "times" && label === upcoming) {
+          const mark = document.createElement("span");
+          mark.textContent = "つぎ";
+          chip.classList.add("upcoming");
+          chip.append(mark);
+        }
+        return chip;
+      }),
     );
-    $("#dial-now").setAttribute("transform", `rotate(${(minuteOfDay(now) / 1440) * 360} 120 120)`);
   }
 
   function render(): void {
@@ -290,7 +331,7 @@ function start(token: string): void {
       current.next === undefined ? ""
       : current.next < now ? "確認中"
       : `${dayText(current.next, now)}、${untilText(current.next, now)}`;
-    renderDial(current);
+    renderFeeder(current, usable);
 
     const last = lastFed(current.history);
     $("#last").textContent = !last ? "給餌の記録はまだありません" : last.at === 0 ? "最後の給餌の時刻は不明です" : `最後の給餌は${dayText(last.at, now)} ${clockText(last.at)}`;
@@ -302,12 +343,10 @@ function start(token: string): void {
       button.disabled = !usable || sending || current.moving;
     }
 
-    $("#schedule").hidden = !target;
-    if (target && !dirty && JSON.stringify(draft) !== JSON.stringify(current.schedule)) {
-      draft = structuredClone(current.schedule);
-      renderDraft();
-    }
-    renderActions();
+    $("#current").hidden = !target;
+    $<HTMLButtonElement>("#edit").disabled = !usable;
+    $<HTMLButtonElement>("#schedule .save").disabled = sending;
+    if (target) renderPlan(current);
 
     const labels: Record<string, string> = { manual: "手動", schedule: "予定", missed: "給餌できず" };
     $("#history").replaceChildren(
@@ -358,16 +397,6 @@ function start(token: string): void {
 }
 
 // ---- 起動 ----
-
-for (const hour of [0, 6, 12, 18]) {
-  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  const angle = (hour / 24) * 2 * Math.PI;
-  text.setAttribute("class", "hour");
-  text.setAttribute("x", String(120 + 70 * Math.sin(angle)));
-  text.setAttribute("y", String(120 - 70 * Math.cos(angle)));
-  text.textContent = String(hour);
-  $("#dial-hours").append(text);
-}
 
 // 登録用リンク（#token=...）。# 以降はサーバーに送られない。履歴に残さないよう、すぐに消す
 const linked = /^#token=([\w.-]+)$/.exec(location.hash)?.[1];
