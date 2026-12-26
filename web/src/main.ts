@@ -5,6 +5,7 @@ import {
   untilText,
 } from "./feeder.ts";
 import { scanToken } from "./scan.ts";
+import { installHint, keepStorage } from "./storage.ts";
 import { readToken } from "./token.ts";
 
 const HUB_URL: string = import.meta.env.VITE_HUB_URL;
@@ -87,6 +88,7 @@ $("#scan").addEventListener("click", async () => {
 // ---- 操作 ----
 
 function start(token: string): void {
+  void keepStorage();
   $("#register").hidden = true;
   $("#panel").hidden = false;
   $("#register-error").textContent = "";
@@ -421,6 +423,10 @@ function start(token: string): void {
 for (const [type, input] of [["pointerdown", "pointer"], ["keydown", "keyboard"]] as const) {
   document.addEventListener(type, () => (document.documentElement.dataset.input = input), { capture: true });
 }
+
+const hint = installHint(navigator, matchMedia("(display-mode: standalone)").matches);
+$("#install-hint").textContent = hint;
+$("#install-hint").hidden = hint === "";
 
 // 登録用リンク（#token=...）。# 以降はサーバーに送られない。履歴に残さないよう、すぐに消す
 const linked = location.hash && readToken(location.href);

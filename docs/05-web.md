@@ -8,6 +8,7 @@
 | `src/main.ts` | 登録、通信、表示 |
 | `src/token.ts` | 貼り付け、リンク、QR コードからのトークンの取り出し |
 | `src/scan.ts` | カメラでの QR コードの読み取り |
+| `src/storage.ts` | トークンを消えにくくする要求と、ホーム画面への追加の案内 |
 | `tools/simulate-feeder.ts` | 疑似給餌器 |
 
 ## 画面
@@ -66,6 +67,22 @@
 - トークンはブラウザーの localStorage に保存する。画面のコードには含めない。
 - `https://<画面のURL>/#token=<トークン>` を開くと、貼り付けずに登録できる。`#` 以降はサーバーに送られず、開いた後に URL から消す。このリンクはトークンそのものなので、他人に見せない。
 - 外部のスクリプトは読み込まず、CSP で通信先を device-hub だけに限る。CSP の通信先はビルド時の `VITE_HUB_URL` から作る。
+
+### トークンが消えることへの備え
+
+localStorage は、利用者が消さなくてもブラウザーが消すことがある。消えても給餌の予定は ESP32 で動き続け、登録し直せば元に戻る。
+
+| 環境 | 消える条件 |
+|---|---|
+| Safari のタブ | サイトを操作しないまま Safari を 7 日分使ったとき。開くだけやスクロールは操作に数えない。容量不足のとき |
+| ホーム画面や Dock に追加した Web アプリ（Safari） | 7 日の規則の対象外。容量不足のときはありうる |
+| Chrome、Edge、Firefox | 容量不足のとき。長く使っていないサイトから消える |
+
+根拠: [WebKit の追跡防止](https://webkit.org/tracking-prevention/)、[MDN の保存領域の説明](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)。
+
+- 登録済みで開くたびに `navigator.storage.persist()` を呼び、容量不足で消す対象から外すよう求める。Chrome などは利用の実績で判定し、最初に断っても後で許可することがあるため、登録時だけにしない。Firefox は利用者に確認を出す。断られても、そのまま使える。
+- Safari の 7 日の規則を `persist()` で避けられるかは確かめられていない。そのため、WebKit のブラウザーのタブで開いたときは、ホーム画面（Mac では Dock）への追加を画面の最後で案内する。保存場所が別で登録し直しになるため、登録前の画面にも出す。追加したアプリから開いたときは出さない。
+- iPhone ではどのブラウザーも WebKit を使うため、Safari に限らず案内する。判定には `navigator.vendor` を使う。
 
 ### QR コードでの登録
 
